@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WINNING AI - PATTERN LOGIC</title>
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
+      iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; }
+
+      /* Ultra Small iPhone Dark Glass Box */
+      .box {
+        width: 104px;
+        background: rgba(10, 10, 10, 0.90);
+        backdrop-filter: blur(25px) saturate(200%);
+        -webkit-backdrop-filter: blur(25px) saturate(200%);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 20px;
+        color: #fff;
+        font-family: -apple-system, system-ui, sans-serif;
+        text-align: center;
+        position: fixed;
+        top: 120px;
+        left: 20px;
+        z-index: 9999;
+        cursor: grab;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+        padding: 12px 6px;
+        user-select: none;
+        transition: border-color 0.35s ease, box-shadow 0.35s ease;
+      }
+      .box:active { cursor: grabbing; }
+
+      /* BIG হলে লাল বর্ডার হাইলাইট */
+      .box.big-glow {
+        border-color: #FF3B30;
+        box-shadow: 0 0 18px rgba(255, 59, 48, 0.7), inset 0 0 10px rgba(255, 59, 48, 0.25);
+      }
+
+      /* SMALL হলে নীল বর্ডার হাইলাইট */
+      .box.small-glow {
+        border-color: #007AFF;
+        box-shadow: 0 0 18px rgba(0, 122, 255, 0.7), inset 0 0 10px rgba(0, 122, 255, 0.25);
+      }
+
+      .real-time {
+        font-size: 9px;
+        color: #4cd964;
+        font-weight: 600;
+        margin-bottom: 5px;
+        font-family: monospace;
+      }
+
+      .countdown {
+        font-size: 14px;
+        font-weight: 700;
+        color: #ffcc00;
+        margin-bottom: 6px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 10px;
+        display: inline-block;
+        padding: 2px 8px;
+      }
+
+      .prediction {
+        font-size: 22px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        text-shadow: 0 0 10px rgba(255,255,255,0.25);
+      }
+
+      .pop { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+      @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    </style>
+  </head>
+  <body>
+
+    <!-- Background Game Link -->
+    <iframe src="https://amarclub17.com/#/register?invitationCode=146111067550"></iframe>
+
+    <div class="box" id="signalBox">
+      <div class="real-time" id="clock">00:00:00</div>
+      <div class="countdown" id="timer">30s</div>
+      <div class="prediction" id="result">--</div>
+    </div>
+
+    <script>
+      const box = document.getElementById('signalBox');
+
+      // --- আপডেটেড প্যাটার্ন লজিক ফাংশন ---
+      function predictSignal(history, period) {
+          const data = history.map(x => x.toUpperCase());
+          const last = data[data.length - 1];
+          const prev = data[data.length - 2];
+          const prev2 = data[data.length - 3];
+
+          let bigScore = 0;
+          let smallScore = 0;
+
+          // ১. শেষ ৫টি রেজাল্টের ব্যালেন্স (কম আসা দিককে প্রাধান্য)
+          const recent5 = data.slice(-5);
+          const r5Big = recent5.filter(x => x === "BIG").length;
+          const r5Small = recent5.length - r5Big;
+          if (r5Big > r5Small) smallScore += 2;
+          else if (r5Small > r5Big) bigScore += 2;
+
+          // ২. স্ট্রিক ব্রেক (পরপর ২ বা তার বেশি একই হলে বিপরীত সিগন্যাল)
+          let streak = 0;
+          for (let i = data.length - 1; i >= 0; i--) {
+              if (data[i] === last) streak++;
+              else break;
+          }
+          if (streak >= 2) {
+              if (last === "BIG") smallScore += streak + 1;
+              else bigScore += streak + 1;
+          }
+
+          // ৩. জিগ-জ্যাগ বা অল্টারনেটিং প্যাটার্ন (B-S-B হলে পরেরটা S)
+          if (last !== prev && prev !== prev2) {
+              if (last === "BIG") smallScore += 2.5;
+              else bigScore += 2.5;
+          } else if (last !== prev && prev === prev2) {
+              if (last === "BIG") bigScore += 1.5;
+              else smallScore += 1.5;
+          }
+
+          // ৪. ডাবল পেয়ার প্যাটার্ন (B-B-S-S হলে পরেরটা B)
+          if (data.length >= 4) {
+              const p4 = data[data.length - 4];
+              if (p4 === prev2 && prev2 !== prev && prev === last) {
+                  if (last === "BIG") smallScore += 2;
+                  else bigScore += 2;
+              }
+          }
+
+          // ৫. পিরিয়ড অনুযায়ী ব্যালেন্স ও টাই-ব্রেকার
+          if (period % 2 === 0) bigScore += 0.5;
+          else smallScore += 0.5;
+
+          if (bigScore === smallScore) {
+              return last === "BIG" ? "SMALL" : "BIG";
+          }
+
+          return bigScore > smallScore ? "BIG" : "SMALL";
+      }
+
+      // প্রতিবার লোডে ফ্রেশ হিস্টোরি তৈরি
+      let fakeHistory = Array.from({ length: 14 }, () => Math.random() > 0.5 ? "BIG" : "SMALL");
+
+      // গেমের টাইমের সাথে ফোনের ঘড়ির ১-২ সেকেন্ড পার্থক্য থাকলে এখানে (+1000 বা -1000) পরিবর্তন করুন
+      const TIME_OFFSET_MS = 0;
+
+      function runEngine() {
+          const clockEl = document.getElementById('clock');
+          const timerEl = document.getElementById('timer');
+          const resultEl = document.getElementById('result');
+
+          let lastPeriod = -1;
+          let lastSecondShown = -1;
+          let sameCount = 0;
+          let lastPredicted = "";
+
+          function updatePrediction(period) {
+              let signal = predictSignal(fakeHistory, period);
+
+              // একটানা ৩ বারের বেশি একই প্রেডিকশন এলে অটো প্যাটার্ন শিফট
+              if (signal === lastPredicted) {
+                  sameCount++;
+                  if (sameCount >= 3) {
+                      signal = (signal === "BIG") ? "SMALL" : "BIG";
+                      sameCount = 1;
+                  }
+              } else {
+                  sameCount = 1;
+              }
+              lastPredicted = signal;
+
+              resultEl.innerText = signal;
+
+              // টেক্সট ও বক্সের বর্ডার কালার হাইলাইট আপডেট
+              box.classList.remove('big-glow', 'small-glow');
+              if (signal === "BIG") {
+                  resultEl.style.color = "#FF3B30";
+                  box.classList.add('big-glow');
+              } else {
+                  resultEl.style.color = "#007AFF";
+                  box.classList.add('small-glow');
+              }
+
+              resultEl.classList.remove('pop');
+              void resultEl.offsetWidth;
+              resultEl.classList.add('pop');
+          }
+
+          function syncTime() {
+              const nowMs = Date.now() + TIME_OFFSET_MS;
+              const now = new Date(nowMs);
+
+              // ১. রিয়েল-টাইম ঘড়ি আপডেট
+              const sec = now.getSeconds();
+              if (sec !== lastSecondShown) {
+                  lastSecondShown = sec;
+                  clockEl.innerText =
+                      now.getHours().toString().padStart(2, '0') + ":" +
+                      now.getMinutes().toString().padStart(2, '0') + ":" +
+                      sec.toString().padStart(2, '0');
+              }
+
+              // ২. ৩০ সেকেন্ডের পিরিয়ড ও কাউন্টডাউন সিঙ্ক
+              const currentPeriod = Math.floor(nowMs / 30000);
+              const elapsedInPeriod = Math.floor((nowMs % 30000) / 1000);
+              const timeLeft = 30 - elapsedInPeriod;
+
+              timerEl.innerText = timeLeft.toString().padStart(2, '0') + "s";
+
+              // ৩. নতুন ৩০ সেকেন্ডের রাউন্ড শুরু হলে সিগন্যাল আপডেট
+              if (currentPeriod !== lastPeriod) {
+                  if (lastPeriod !== -1) {
+                      const nextResult = Math.random() > 0.5 ? "BIG" : "SMALL";
+                      fakeHistory.push(nextResult);
+                      if (fakeHistory.length > 20) fakeHistory.shift();
+                  }
+                  lastPeriod = currentPeriod;
+                  updatePrediction(currentPeriod);
+              }
+          }
+
+          syncTime();
+          setInterval(syncTime, 200);
+      }
+
+      // বক্স ড্র্যাগিং সিস্টেম
+      let isDragging = false, offsetX, offsetY;
+
+      box.addEventListener('mousedown', (e) => {
+          isDragging = true;
+          offsetX = e.clientX - box.offsetLeft;
+          offsetY = e.clientY - box.offsetTop;
+          box.style.cursor = 'grabbing';
+      });
+
+      document.addEventListener('mousemove', (e) => {
+          if (isDragging) {
+              box.style.left = (e.clientX - offsetX) + 'px';
+              box.style.top = (e.clientY - offsetY) + 'px';
+          }
+      });
+
+      document.addEventListener('mouseup', () => {
+          isDragging = false;
+          box.style.cursor = 'grab';
+      });
+
+      // মোবাইল টাচ সাপোর্ট
+      box.addEventListener('touchstart', (e) => {
+          isDragging = true;
+          let touch = e.touches[0];
+          offsetX = touch.clientX - box.offsetLeft;
+          offsetY = touch.clientY - box.offsetTop;
+      });
+
+      document.addEventListener('touchmove', (e) => {
+          if (isDragging) {
+              let touch = e.touches[0];
+              box.style.left = (touch.clientX - offsetX) + 'px';
+              box.style.top = (touch.clientY - offsetY) + 'px';
+          }
+      });
+
+      document.addEventListener('touchend', () => { isDragging = false; });
+
+      runEngine();
+    </script>
+  </body>
+</html>
